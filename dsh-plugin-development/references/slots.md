@@ -11,7 +11,7 @@
 - 运行时等价物：creator mode 的 `cordis_inspect_query`（`what:"client"`）返回的就是这份目录——**有 inspect 用 inspect，没有就读上面那个文件**。
 - 读取方式：`run_code` 里直接 `fs.readFileSync`（asar 可读），或用 shell 的 `ELECTRON_RUN_AS_NODE=1` + `$DSH_NODE_EXECUTABLE` 跑脚本（见 `paths.md` §3）。整份 5000+ 行，**不要整读**：按 `key: '<槽位名>'` 定位，再读同一条目里的字段。
 
-第 5 节的清单是这份目录在 `0.2.2-rc.3` 的静态抄本（116 条），用于快速检索；**升级后以目录为准**。
+第 5 节的清单是这份目录在 `0.2.2-rc.3` 的静态抄本（116 条），用于快速检索。**当前 `0.2.3-alpha.2` 已是 131 条**（新增 17 条、消失 2 条，见 §4）——查新名字以目录为准，抄本只保证旧名字还在。
 
 ## 1. 用目录回答四个问题
 
@@ -54,8 +54,9 @@
 |---|---|
 | `0.2.2-rc.1 → 0.2.2-rc.2` | 新增 12 条：`conversation.chat.markdown.fence`、`conversation.chat.user.before`、`conversation.hero.frame`、`conversation.input.model.options`、`conversation.session.header.actions.subagent.footer`、`settings.launcher.notifications`、`sidebar.right.tab.document.office.pdf`、`sidebar.right.tab.guide`，以及区域级 `root` / `main` / `sidebar` / `rightbar`（旧清单靠正则扫 bundle，把单词形式的槽位漏了）；消失 5 条：`command.label`、`input.file`、`remote.actionCards`、`remote.officeToPdf`、`remote.pluginRecommendations` |
 | `0.2.2-rc.2 → 0.2.2-rc.3` | **新增 2 条、无消失**：`sidebar.session.action`（hoc，包裹「新建会话」行内容，由 `client-ui-sidebar` 声明）、`workspace.picker.directoryFlow`（single，`workspace.picker` 工厂下的目录选择洞，由 `directory-picker-*` 填充） |
+| `0.2.2-rc.3 → 0.2.3-alpha.2` | **新增 17 条**：`conversation.chat.aside`、`conversation.input.model.pane`、`conversation.input.placeholder`、`conversation.session.panel.{section, section.actions, indicator, environment.row}`（新增的会话状态/面板区域）、`forge.{change-request.card.actions, changes.file.menu, changes.toolbar, diff.comment.actions, diff.line.annotation, review.conversation}`（代码审阅插件新开的六条）、`settings.notice`、`settings.remoteConnection.{content, extensions}`、`sidebar.panellist.trailing`；**消失 2 条**：`conversation.session.header.actions.subagent.footer`（子代理页脚并入会话面板）、`settings.plugins.tab`（内置插件分区删除，改用 `settings.section` 或 `plugins.*`） |
 
-## 5. 清单（`0.2.2-rc.3`，116 条）
+## 5. 清单（`0.2.2-rc.3`，116 条；`0.2.3-alpha.2` 另有 17 条新增，见 §4）
 
 | 标记 | 含义 |
 |---|---|

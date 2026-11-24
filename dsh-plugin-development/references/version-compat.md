@@ -1,6 +1,6 @@
 # 版本与兼容（升级前后怎么快速对齐）
 
-本文件基线：**DSH `0.2.2-rc.3`**（cordis `4.1.0`、schemastery `3.19.0`、cordis-plugin-loader `1.1.0`、cordis-plugin-include `1.1.0`、cosmokit `1.9.0`、Node `24.21.0`）。DSH 迭代很快，**下文所有「实测」都绑这个版本**；升级后按 §1 → §3 → §4 重新核对，不要照搬。
+本文件基线：**DSH `0.2.3-alpha.2`**（cordis `4.2.0-alpha.1`、schemastery `3.20.0-alpha.1`、cordis-plugin-loader `1.2.0-alpha.1`、cordis-plugin-include `1.2.0-alpha.1`、cosmokit `1.10.0-alpha.1`、Node `24.22.3`）。DSH 迭代很快，**下文所有「实测」都绑这个版本**；升级后按 §1 → §3 → §4 重新核对，不要照搬。
 
 ## 1. 先读出版本（不要凭记忆）
 
@@ -13,7 +13,7 @@
 
 安装目录的定位见 `paths.md` §1–§2（`DSH_INSTALL_DIR` / `process.resourcesPath`），**不要写死**。
 
-> 实测：`runtime.json` 的 `desktopVersion`、`dsh` 包版本、`desktop-runtime.json` 的 `release.version` 三者一致；但各子包版本并不统一（cordis `4.1.0`、schemastery `3.19.0`，其余多为发行版本号）。所以「DSH 版本」要区分发行版本与单个包版本。
+> 实测：`runtime.json` 的 `desktopVersion`、`dsh` 包版本、`desktop-runtime.json` 的 `release.version` 三者一致；但各子包版本并不统一（cordis `4.2.0-alpha.1`、schemastery `3.20.0-alpha.1`，其余多为发行版本号）。所以「DSH 版本」要区分发行版本与单个包版本。
 
 ## 2. 官方没有 CHANGELOG，但 `0.2.2-rc.2` 起文档随安装发布
 
@@ -41,13 +41,13 @@ diff 输出五类变化：**包新增/移除、包版本变化、槽位新增、
 
 **不想跑脚本时的手工办法**：读安装内该包的 `src/*.ts`，搜你依赖的符号。搜不到 = 一定没有；搜得到 ≠ 契约没变（可能保留兼容实现，也可能只是内部用法）。
 
-## 4. 必须知道的破坏性改动（截至 `0.2.2-rc.3`）
+## 4. 必须知道的破坏性改动（截至 `0.2.3-alpha.2`）
 
 每条都标「现状」：**已生效**=安装里就是新契约；**弃用**=旧写法还能跑但已标记废弃；**未生效**=指南已发布、当前安装还是旧契约。
 
 > **别信指南目录名**：`docs/upgrade-guide/<版本>/` 的目录按计划归口，代码可能晚一档发布（实测：投影句柄的指南在 `v0.2.1-rc.2/` 下，代码到 `0.2.2-alpha.2` 才进 tag）。判断某个改动是否已生效，以安装内 `src/` 为准（§3 的手工办法）。
 >
-> **`0.2.2-rc.2` / `0.2.2-rc.3` 没有新增升级指南**：这两个版本在安装内只有 `v0.2.2-rc.1/` 及更早的目录，插件可见面只多出 2 个槽位（`sidebar.session.action`、`workspace.picker.directoryFlow`，见 `slots.md` §4）另外安装内还有一个 `dsh-deepseek-chat-import` 包，提供 `deepseekChatImport` 服务。升级指南缺失 ≠ 一定没改动，回归仍按 §6 跑。
+> **索引按「升级前版本」分节，随打包生成**：`0.2.3-alpha.2` 的索引有 `v0.2.2-rc.1` … `v0.2.3-alpha.1` 共六节。某节缺失只表示那一版没引入需要迁移的条目（`0.2.3-alpha.2` 只把 Node 要求提到 24.22.3+/26.13.1+，所以没有新节）。另外 **0.2.2 线没有正式版**：npm 的 `latest` 停在 `0.2.2-rc.5`，`0.2.3-*` 走 alpha 频道——「从 0.2.2 升级」实际是「从 rc 线某一版升级」，先确认自己那一版，再按节次逐跳。
 
 ### 4.1 Session 投影注册改为异步句柄（`0.2.2-alpha.2` 起）
 
@@ -97,7 +97,7 @@ diff 输出五类变化：**包新增/移除、包版本变化、槽位新增、
 - `Menu` 的 `getAnchorRect` 换成 `anchorRef`（指向触发元素的 ref）或 `anchorPoint`（`{ x, y }`，客户端视口坐标，等同 `event.clientX/clientY` 或 `getBoundingClientRect()`）。
 - 自己实现的面板改用 CSS Anchor Positioning：触发元素设唯一 `anchor-name`，面板设 `position-anchor`，位置与尺寸限制用 CSS 写。
 - `anchorPoint` 由 `Menu` 在打开或坐标变化时做 Safari → 布局视口的换算，**调用方不要自己再叠加视觉视口偏移**。
-- 受影响面：任何装了 `dsh-better-sidebar`（4 处 `getAnchorRect`）、`dsh-codex-subscription`（1 处 `useAnchoredPosition`）这类第三方客户端插件的安装，在这个版本起这些菜单会失效，等插件作者发版或自己打补丁。
+- 受影响面：任何自己实现了面板定位的客户端插件。`0.2.2-rc.2` 当时的实测是 `dsh-better-sidebar` 有 4 处 `getAnchorRect`、`dsh-codex-subscription` 有 1 处 `useAnchoredPosition`；两个包随后都自行适配（better-sidebar 0.32.1 把菜单与 `fileAddressFor` 都换成本地实现，codex-subscription 3.2.29 自带 `useAnchoredPosition`）。**这类结论只对插件当前版本成立**，升级后再判要重扫一遍，别拿旧结论套。
 - macOS Desktop 另有窗口区域规则：覆盖可拖动页头的自定义浮层要在可见视口元素上声明 `data-window-drag-exclude`（或 `data-window-drag-controls`），否则交互控件会被当成拖动区（`v0.2.2-rc.1/window-drag-regions/`）。仅影响 macOS Desktop。
 
 ### 4.6 客户端清单新增 `dsh.client.external`，`inject` 只是包依赖（`0.2.2-rc.2`）
@@ -115,6 +115,19 @@ diff 输出五类变化：**包新增/移除、包版本变化、槽位新增、
 
 - `pluginManager.listBundles()` 不再返回 `BundleInfo.updatable: boolean`，改为可选 `BundleInfo.update: 'registry' | 'git'`。判「能不能列版本」看 `update === 'registry'`；判「能不能被 `updateBundle` 替换」看 `update !== undefined`。
 - `ManagementError['code']` 新增 `unexpected-package`（安装到的包名/版本与请求不符，已回滚）。对错误码做穷尽 `switch` 的代码要补这一支。
+
+### 4.8 `0.2.3-alpha.1`：会话状态、路由鉴权、Cordis 4.2、MCP、PTC
+
+**现状：已生效（`0.2.3-alpha.2` 实测）。** 这一版的条目散在指南 `v0.2.2-rc.2` … `v0.2.2-rc.5` 五节里。只列会打到插件的几条：
+
+- **会话状态变成独立服务**（指南 `v0.2.2-rc.2/session-status-package`）。`dsh-client-ui-session` 不再导出 `SessionStatus` / `SessionStatusSnapshot` / `UseSessionStatus`，也不再提供根 hook；改从 `@deepseek-ai/dsh-client-ui-session-status/client` 导入。`ctx.uiSession.sessionStatus` 现在是**需要注入的子服务**：读它就要把 `'uiSession.sessionStatus'` 加进 Cordis `inject`，用了 `useSessionStatus` 的还要在 `dsh.client.inject` 里列那个包。**未注入是抛错，不是 `undefined`**——写在 `try` 里的读取会让整轮逻辑静默跳过（实测：`dsh-chime` 的检测循环因此不再触发音效与通知）。
+- **命名路由默认要鉴权**（指南 `v0.2.2-rc.2/connection-page-peer`）。`webServer.register({...})` 不写 `auth` 时按 `required` 处理（`dsh-host-webserver` 的 `authPolicy()`：`auth ?? 'required'`），没有 `webserver/authorize` 的准入就回 503。浏览器同源带 Cookie 一般能过；**本机脚本、CLI、桌面外壳发起的请求会挂**。自带 loopback + 同源 + token 校验的本地接口（例如 MCP 面板的控制路由）应显式写 `auth: 'anonymous'`，语义与 0.2.2 的行为一致。
+- **Cordis 4.2.0-alpha.1：`ctx.root` 不存在**（指南 `v0.2.2-rc.2/cordis-root-and-intercept-metadata`）。读它抛 `cannot get property "root" without inject`；改 `ctx[Context.root]`，纯 JS 读 `ctx[Symbol.for('cordis.root')]`。同版把 `Service.config` 改成 `Service.metadata`、`[Service.resolveConfig]()` 改成 `[Service.resolveIntercept]()`、`Config.merge` 改成 `[Service.mergeIntercept]`。
+- **MCP 客户端不再导出 `probeServer`**。`@deepseek-ai/dsh-mcp-client` 根入口只剩 `createMcpToolDefinition` / `McpLocalError` / `McpToolError` / `McpClientHost`；管理方走 `ctx.mcpClientHost` 的 `validate` / `mount` / `probe` / `authorization`，另有 `toolLoading: 'on-demand'`、OAuth 凭据刷新、`McpConnectionStatus`。按旧导出探测的代码表现为恒 `PROBE_UNSUPPORTED`（实测 `dsh-mcp-glue`）。
+- **工具与模型面**：`list_agents` 返回 `{ running, limit, agents }`；`working_directory` 工具与 `subagent` 的 `cwd` 参数移除（改用 `enter_worktree` / `exit_worktree`，目录只由 Host 操作移动）；Node PTC 默认 `scoped-repl`、自定义 bootstrap 协议升到 5；`propose_action` 与 action-cards 的 `queuedMessageLimit` / `callId` 移除，改由回答里的 action-card 代码块出卡片；`ctx.sessionQuery.inspectSession` 移除。
+- **客户端产物与样式**（指南 `v0.2.2-rc.2/client-module-metadata`）：`__ModuleLoader__.load({ id, factory, meta })` 多了可选 `meta`；样式交给框架在挂载时安装（`meta.stylesheets`），CSS Modules 类名格式变了。**旧预设产物仍能加载**，只是自己插的 `<style data-plugin>` 不再被回收——属于「该重建」而不是「会坏」。
+- **模块导出规范**：移除仅测试用的导出与旧子路径，类型改从 `/types` 或包根导入（指南 `v0.2.2-rc.2/package-export-cleanup`）。
+- **Loader / Include**（指南 `v0.2.2-rc.3` 的 Loader 条目校验一条）：YAML 1.2 解析、条目选项校验（`name` 必须是字符串、`group` 必须带 `config` 列表），`applyEntryPatches` 返回 `PatchResult`。常规 `insert` 条目（`id` / `name` / `config`）不受影响。
 
 ## 5. 声明宿主版本：会被真实检查（不是纯声明）
 
@@ -158,3 +171,5 @@ evaluatePluginCompatibility(JSON.parse(readFileSync("<插件目录>/package.json
 6. UI：让用户刷新页面确认；没有浏览器控制工具时**不要**声称界面正常。
 7. 把新的实测结论与版本号一起写进插件文档，**不要只写「改了什么」**。
 8. 核对 `engines.dsh` / `@deepseek-ai/dsh*` peer 与目标宿主版本（§5）。
+9. 用**没有 Cookie 的调用方**（`curl`、本机脚本、CLI）打一次自己的命名路由：503 就是被默认鉴权挡住了，该匿名的显式写 `auth: 'anonymous'`。
+10. 只读服务同样要注入：`inject` 里补齐新的服务名（如 `'uiSession.sessionStatus'`），并检查插件没有在 `try` 里把注入错误吞成「拿不到数据」。

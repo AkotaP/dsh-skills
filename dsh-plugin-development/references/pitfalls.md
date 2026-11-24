@@ -64,3 +64,9 @@
 37. **在 shell 里用管道抓子进程输出**（`$out = & $exe ...`、`Start-Process -RedirectStandardOutput` 到管道）→ 沙箱拒命名管道：`Access to the path '\\.\pipe\...' is denied` / `EPERM`。让子进程把结果**写文件**再 `Get-Content`；`node --test` 同理加 `--test-isolation=none`。
 38. **拿旧版槽位清单当全集** → `0.2.2-rc.1 → rc.2` 就消失了 `command.label`、`input.file`、`remote.*` 五个名字（注册即 throw），区域级 `root`/`main`/`sidebar`/`rightbar` 又是老扫描漏掉的。查槽位以安装内 `slot-catalog.ts` 为准，见 `slots.md` §0。
 39. **为了触发重组去改 patch 的真实字段**（塞一个假配置、删一行再写回）→ 顺带改了插件行为，排查时还以为是自己代码的问题。触发只用固定注释标记；`dsh-hmr-refresh` 这一行之外一个字节都不要动，也不要为触发而反复重跑（每次重组都会停掉相关条目再起）。
+
+## 实测补充（DSH `0.2.3-alpha.2`）
+
+40. **只读服务就不用注入** → 会话状态表在 `0.2.3` 变成了独立子服务 `uiSession.sessionStatus`，**读它也要注入**。没注入时 `ctx.get('uiSession').sessionStatus` 会抛 `cannot get property "uiSession.sessionStatus" without inject`；如果这个读取在 `try` 里（检测循环最常见），整轮逻辑会被静默跳过——表现为「插件装了、页面正常、功能就是不响」。实测 `dsh-chime` 的音效与通知就是这样没的：`inject` 补一个 `'uiSession.sessionStatus'` 即恢复，见 `version-compat.md` §4.8。
+41. **命名路由不写 `auth`** → `0.2.3` 起 `webServer.register` 的 `auth` 缺省是 `required`，没有 `webserver/authorize` 准入就回 503。浏览器同源带 Cookie 往往没事，**本机脚本 / CLI / 桌面外壳**发起的调用会全部失败（实测 `dsh-mcp-glue` 的 `mcpctl.mjs`）。自带 loopback + 同源 + token 的本地接口显式写 `auth: 'anonymous'`；排查时先用无 Cookie 的 `curl` 打一发，别在页面里猜。
+42. **按旧导出探测 MCP 桥** → `@deepseek-ai/dsh-mcp-client` 的根入口已经没有 `probeServer`，只剩 `createMcpToolDefinition` / `McpLocalError` / `McpToolError` / `McpClientHost`。`typeof plugin.probeServer !== 'function'` 恒真 → 探测恒 `PROBE_UNSUPPORTED`。改走 `ctx.mcpClientHost.probe(config, { timeoutMs })`（管理插件自己 `new McpClientHost(ctx)`，组合里已有该服务时直接复用），挂载用 `mount()`、校验用 `validate()`。

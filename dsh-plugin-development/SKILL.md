@@ -8,9 +8,9 @@ whenToUse: 需要编写、修改、安装或排查 DSH 插件时；或官方 dsh
 
 本 skill 补官方 `dsh-doc` skill 的缺口：**官方流程假定 creator mode 工具存在**（`plugin_manager`、`cordis_inspect_*`），但 `ptc`/`standard` preset 并不挂载它们；官方文档中另有若干条命令在 Desktop profile 下实测不可用。`0.2.2-rc.2` 起官方把四件套 skill 合并成 `dsh-doc`（旧名加载会失败），并把**源码与整套文档随安装发布**——本 skill 的第 §1、§6 与 `paths.md` 已按此重写。
 
-> **版本敏感**：本 skill 当前基线为 **DSH `0.2.2-rc.3`**（客户端槽位 **116** 个，见 `references/slots.md`）。**`engines.dsh` 会被真实校验，不满足会禁用插件**；0.2.x 已积累 7 条面向插件的破坏性改动——投影注册句柄化、右键菜单改名/服务改名、投影 snapshot 范围、Loader 条目树/Include、**CSS 锚定菜单（`0.2.2-rc.2` 起已生效）**、客户端清单 `external`、Plugin Manager `update`，见 `references/version-compat.md` §4。下文标「实测」的结论都绑定该版本，**升级后重新核对，不要照搬**。
+> **版本敏感**：本 skill 当前基线为 **DSH `0.2.3-alpha.2`**（cordis `4.2.0-alpha.1`、Node `24.22.3`；客户端槽位 **131** 个，见 `references/slots.md`）。**`engines.dsh` 会被真实校验，不满足会禁用插件**；0.2.x 已积累 8 组面向插件的破坏性改动——投影注册句柄化、右键菜单改名/服务改名、投影 snapshot 范围、Loader 条目树/Include、**CSS 锚定菜单（`0.2.2-rc.2` 起已生效）**、客户端清单 `external`、Plugin Manager `update`，以及 **`0.2.3-alpha.1` 的一批：会话状态变独立服务、命名路由默认要鉴权、`ctx.root` 移除、MCP 探测改走 `ctx.mcpClientHost`、客户端产物 `meta` 与样式托管**（见 `references/version-compat.md` §4.8）。下文标「实测」的结论都绑定该版本，**升级后重新核对，不要照搬**。
 >
-> **`0.2.2-rc.2` 起的便利**：安装自带了 **335/338 个包的原始 TS 源码**（`src/`，exports 暴露 `./src/*`）和 **整套官方文档**（`$DSH_INSTALL_DIR/docs/`：`user/develop`、`subsystems`、`cookbook`、`cordis-tutorial`、`upgrade-guide`…），还生成了**槽位契约目录** `dsh-cordis-client-runner/src/client/slot-catalog.ts`。查契约先读这些，别再从压缩后的 `lib/*.js` 里猜；定位与读法见 `references/paths.md` §3–§5。
+> **`0.2.2-rc.2` 起的便利**：安装自带了 **340/341 个包的原始 TS 源码**（`src/`，exports 暴露 `./src/*`）和 **整套官方文档**（`$DSH_INSTALL_DIR/docs/`：`user/develop`、`subsystems`、`cookbook`、`cordis-tutorial`、`upgrade-guide`…），还生成了**槽位契约目录** `dsh-cordis-client-runner/src/client/slot-catalog.ts`。查契约先读这些，别再从压缩后的 `lib/*.js` 里猜；定位与读法见 `references/paths.md` §3–§5。
 >
 > **热重载的现状**：`dsh-base` 的 `hmr` 行一直在，默认在有 `profileContext` 时启用（`root: []` 只表示不监听源码文件）。**`0.2.1-alpha.3` 起**它纳入 `recomposeProfile()`：除配置重组外还发布新的运行时解析、替换磁盘上变过的已加载模块——所以装插件、开关插件、改已加载插件（含 link 插件）的宿主半代码都**不需要重启**；例外清单见 `references/install-and-devloop.md` 的「HMR 与重启边界」。
 
@@ -33,7 +33,7 @@ whenToUse: 需要编写、修改、安装或排查 DSH 插件时；或官方 dsh
 - shell 中会注入 `DSH_HOME`（数据根目录，默认 `~/.dsh`）、`DSH_PROFILE`（当前 profile 名）、`DSH_PROFILE_DIR`（该 profile 目录）、`DSH_INSTALL_DIR`（**运行中的 CLI 包目录**，asar 内）与 `DSH_NODE_EXECUTABLE`（运行 harness 的可执行文件；Desktop 下是 Electron 程序本体）。`DSH_PROFILE` 未设置表示 harness 未以 profile 启动。取值与用途见 `references/paths.md` §1。
 - **`dsh --profile desktop --dump-config` 在 Desktop profile 下失败**：`error: profile "desktop" is managed exclusively by the Electron application`。查看合成配置需改用 §5 的方式。
 - 官方包与安装同处一个 asar 归档，**位置随安装目录变化**，不要写死。`rg`/`glob`/`pwsh` 的 `ls`/`cat` 对 asar 一律 `ENOENT`，能读的三条路：`run_code` 的 `node:fs`、宿主 read 工具、shell 里 `ELECTRON_RUN_AS_NODE=1 $DSH_NODE_EXECUTABLE`（管道被沙箱禁，结果写文件）——见 `references/paths.md` §3。
-- **读一个包的顺序（`0.2.2-rc.2` 起）**：`README.md` → **`src/*.ts`（当前 335/338 个包随安装带原始 TS）** → `lib/index.js`（构建产物，无 sourcemap；约 1/4 的包还带 `lib/types/**/*.d.ts`）。查 API 先读 `src`，比啃压缩产物快得多。
+- **读一个包的顺序（`0.2.2-rc.2` 起）**：`README.md` → **`src/*.ts`（当前 340/341 个包随安装带原始 TS）** → `lib/index.js`（构建产物，无 sourcemap；约 1/4 的包还带 `lib/types/**/*.d.ts`）。查 API 先读 `src`，比啃压缩产物快得多。
 - 最小插件通常是一个 npm 包，包含两半；一个 bundle 也可组合多个独立插件包（见 §2.6）：
   - **宿主半** `lib/index.js`：普通 Node ESM，运行在 DSH 宿主进程内。
   - **客户端半** `lib/client.js`：浏览器 bundle，形如 `window.__ModuleLoader__.load({ id, factory })`。
@@ -275,7 +275,7 @@ node scripts/api-snapshot.mjs --diff before.json
 | 宿主半：导出形态、inject 与 ctx.get、Config/volatile、路由、生命周期、错误约定 | `references/host-half.md` |
 | 客户端半：模块格式、slots 注册、**配置 UI 放哪儿（设置分区 / 插件页四槽位）**、locale、CSS、热更、版本容错 | `references/client-half.md` |
 | 多组件独立开关、具名子包、展示元信息、发布包验收及平滑升级 | [multi-components.md](references/multi-components.md) |
-| 槽位清单（`0.2.2-rc.3` 共 116 个，含 kind/声明者/替换风险）与权威目录用法 | `references/slots.md` |
+| 槽位清单（`0.2.3-alpha.2` 共 131 个，含 kind/声明者/替换风险）与权威目录用法 | `references/slots.md` |
 | volatile 配置通道：宿主 schema + 客户端 configForms 读写与报错 | `references/config-channel.md` |
 | 两条安装路线、依赖解析不对称、HMR 与何时需要重启、发版、回滚 | `references/install-and-devloop.md` |
 | 离线测试 harness 的写法、断言范围、沙箱下的跑法 | `references/testing.md` |

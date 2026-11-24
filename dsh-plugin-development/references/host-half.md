@@ -56,13 +56,16 @@ const agents = ctx.get('agents')
 ctx.effect(() => ctx.get('webServer')?.register({
   kind: 'prefix',                 // 'exact' | 'prefix'；同 kind+path 重复注册会 throw
   path: '/archived/api',
+  auth: 'anonymous',              // 0.2.3 起缺省是 'required'，见下
   handler: async (req, res) => { /* 自己读写 body/header */ },
 }), 'my-plugin: /my/api routes')
 ```
 
 `register` 返回 disposer；匹配顺序：**exact 全表 → 最长 prefix → fallback**。handler 抛异常会被 webserver 记 warning 并以 400 收尾（不崩进程）。
 
-**诊断推论**：没注册的路径会落到 fallback（在需要认证的部署里表现为 **401**），所以 `curl` 自己的插件路由拿到 **400 基本等价于"路由已注册，但 handler 抛错了"**，不要往"认证失败"或"注册没成功"上猜。排错时先把 handler 包进 try/catch 并把 `error.message` 写进响应体——这比翻日志快，Desktop 安装下宿主日志根本不落盘。
+**鉴权缺省（`0.2.3` 起）**：`auth` 不写就是 `'required'`（`dsh-host-webserver` 的 `authPolicy()`：`auth ?? 'required'`）。要求鉴权的路由要等 `webserver/authorize` 给出准入，**没有监听者就回 503**；准入不带 peer 的 required 同样是 503。浏览器同源带 Cookie 一般能过，**本机脚本 / CLI / 桌面外壳发的请求不能**——这类自带 loopback + 同源 + token 校验的本地接口应显式写 `auth: 'anonymous'`，语义与 0.2.2 及更早一致。
+
+**诊断推论**：没注册的路径落到 fallback；注册了但没被准入的路径回 **503**。所以 `curl` 自己的路由——**503 → 鉴权没过**（先看 `auth` 与 `webserver/authorize`），**400 → 路由已注册、handler 抛错了**，**404 → 前缀没匹配上**。排错时先把 handler 包进 try/catch 并把 `error.message` 写进响应体——这比翻日志快，Desktop 安装下宿主日志根本不落盘。
 
 路由纪律建议照抄下列做法：
 
