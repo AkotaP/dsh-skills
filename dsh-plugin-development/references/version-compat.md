@@ -41,7 +41,7 @@ diff 输出五类变化：**包新增/移除、包版本变化、槽位新增、
 
 **不想跑脚本时的手工办法**：读安装内该包的 `src/*.ts`，搜你依赖的符号。搜不到 = 一定没有；搜得到 ≠ 契约没变（可能保留兼容实现，也可能只是内部用法）。
 
-## 4. 必须知道的破坏性改动（截至 `0.2.3-alpha.2`）
+## 4. 必须知道的破坏性改动（截至 `0.2.3-alpha.3`）
 
 每条都标「现状」：**已生效**=安装里就是新契约；**弃用**=旧写法还能跑但已标记废弃；**未生效**=指南已发布、当前安装还是旧契约。
 
@@ -129,6 +129,36 @@ diff 输出五类变化：**包新增/移除、包版本变化、槽位新增、
 - **模块导出规范**：移除仅测试用的导出与旧子路径，类型改从 `/types` 或包根导入（指南 `v0.2.2-rc.2/package-export-cleanup`）。
 - **Loader / Include**（指南 `v0.2.2-rc.3` 的 Loader 条目校验一条）：YAML 1.2 解析、条目选项校验（`name` 必须是字符串、`group` 必须带 `config` 列表），`applyEntryPatches` 返回 `PatchResult`。常规 `insert` 条目（`id` / `name` / `config`）不受影响。
 
+
+### 4.9 `0.2.3-alpha.2`：客户端 React 19、槽位标准 props、清单与安装边
+
+**现状：已生效（`0.2.3-alpha.4` 实测）。** 官方指南在 `upgrade-guide/v0.2.3-alpha.2/`，30 条。会打到插件的：
+
+- **客户端运行时换成 React 19**（`react-19-client-runtime`）。浏览器模块表从 React 18.3 换成 19.3，DSH 不再支持 React 18：自带一份 React 18 副本的 bundle 创建的元素在 React 19 下**不渲染**；`ReactDOM.render`、`unmountComponentAtNode`、`findDOMNode`、`react-dom/test-utils`、字符串 ref、legacy context、函数组件上的 `defaultProps`/`propTypes` 全部失效。迁移：一律 `require('react')` 走模块表、不要打包第二份 React；`element.ref` 改读 `element.props.ref`；TS 里全局 `JSX` 命名空间没了、`useRef` 必须带初始值。
+- **槽位标准 props 变必需**（`theme-standard-prop` / `responsive-standard-props`）：每个 Slot 组件收到必需的 `useTheme`；手写完整 props 的还要提供 `responsive` 与 `document` hooks。用 `ctx.slots.register` 注册、由框架注入 props 的组件不受影响；自己构造 props 或直接调渲染函数的才要补。
+- **调用方 `className` 被移除**（`slot-class-name-props`）：`contextMenu.button` 工厂与 `conversation.hero.brand.mark` 不再接受 `className`；菜单按钮改传 `size: 'sm' | 'row'`（不传则是无样式原生按钮）。
+- **内置 General Settings 行改挂组条目槽位**（`general-settings-group-slots`）：替换官方内置行不能再写 `settings.general.item`，要挂 `settings.general.group.<group>.item`（当前有 `data` / `display` / `interaction` / `notifications` / `updates` 五组）。
+- **三个客户端基础包变动态插件包**（`client-packages-dynamic-plugins`）：`ui-slots` / `ui-primitives` / `ui-dockkit` 现在是 `immediately: true` 的动态包，`<package>/client` 是推荐说明符，包根在 Node 里是空 Host 条目；完整 Web composition 必须显式列出它们的行。插件的 `dsh.client.inject` 继续按包名写。
+- **profile 安装不再替换同名 bundle 行**（`bundle-row-package-selection`）：往 profile 装同名包不会顶掉 bundle 插入的行；要覆盖请改 patch 的 `config`/`disabled`。
+- **DOM 包裹变化**（`factory-content-roots` / `list-item-roots` / `hoc-slot-children-outlet`）：工厂输出、list 条目、hoc 转发 children 各多一层 DOM，直接子代（`>`）、相邻兄弟（`+`/`~`）与 `:empty` 选择器会失配——CSS 尽量锚在 `data-*` 或自己的 class 上。
+- **会话面板指示灯**（`session-panel-indicators`）：不再自动把插件输出变成 toggle 上的点，要自己画。
+- **工具注册根**（`tool-registry-roots`）：工具执行器包变成根注册表，`ctx.tools` 路由过去；步骤级工具条件改为 provider 按 Agent 添加工具。
+- `conversation-focus-kinds`：会话视图 focus 变成带 kind 的值；`workspace-changes-timeout` 默认从 30s 改为 3s。
+
+### 4.10 `0.2.3-alpha.3`：emit 语义、会话数据包、指示器槽位删除
+
+**现状：已生效（`0.2.3-alpha.4` 实测）。** 官方指南在 `upgrade-guide/v0.2.3-alpha.3/`，23 条。插件相关：
+
+- **`ctx.emit()` 隔离监听器错误**（`cordis-emit-error-isolation`）：现在会跑完所有监听器，把同步异常合并成一个 `AggregateError` 抛出（message：`one or more listeners of event "<name>" failed`，`.errors` 按监听器顺序）；监听器返回的 Promise 被拒只按 error 级别记日志，不再逃逸成 `unhandledRejection`。迁移：以前 catch 某个监听器自身错误的地方改 catch `AggregateError`。
+- **监听器移除改为快照**（`cordis-listener-removal-snapshot`）：一次 dispatch 进行中被注销的监听器本轮不再执行；`waterfall` 链继续走下一个监听器。
+- **`conversation.session.panel.indicator` 槽位删除**（`session-panel-indicator-removed`）：挂在会话面板 toggle 上的标记不再渲染；需要指示器的插件改画到自己的槽位或样式里。
+- **Chat node 渲染器多一个 `usePresentation`**（`chat-node-presentation-hook`）：node 槽位现在把 `usePresentation` 传给渲染器，导出的 `PresentationInjected` 类型移除。只读 props 的组件无需改；从包根 import 那个类型的 TS 代码要改。
+- **消息反馈只对 live 会话**（`message-feedback-live-sessions`）：冷会话的反馈写、冷读、`feedback/committed` 事件和冷遥测上传都移除。
+- **会话数据重构**（`session-data-package` / `session-store-package` / `session-construction-data`）：数据移入 `@deepseek-ai/dsh-session-data`，经 `ctx.sessionData` 创建/恢复/读取/fork；`@deepseek-ai/dsh-session` **不再是插件**，composition 要挂 `@deepseek-ai/dsh-session-store`（它也导出 `Session` / `SessionStore` 等名字）；旧的静态工厂与 `SessionStore` 的创建/fork 重载移除。插件侧要点：读会话走 `ctx.sessionData`，别再把 `dsh-session` 当插件行挂。
+- **`tool-call-parent`**：工具调用带上父级关系；**`ptc-state-loss`**：自定义持久 PTC provider 要在不可用时报 `reportStateLoss(owner)`；**`liveshare-plugin-offer-waits-for-bundles`**：LiveShare 要等插件管理器报告 bundles 后才给查看者提供插件方法。
+
+> 官方指南目前收录到 `v0.2.3-alpha.3`；`0.2.3-alpha.4` 是补丁版，没有单独的插件破坏性条目。升级后仍按 §3 做一次 API 快照 diff。
+
 ## 5. 声明宿主版本：会被真实检查（不是纯声明）
 
 插件可以在 `package.json` 里声明自己支持的 DSH 版本——DSH 会读它，不满足就禁用插件或拒绝安装。判定在 `@deepseek-ai/dsh-app-boot` 的 `plugin-compatibility` 模块里（`evaluatePluginCompatibility`，只读 manifest、不执行插件代码）：
@@ -167,7 +197,7 @@ evaluatePluginCompatibility(JSON.parse(readFileSync("<插件目录>/package.json
 2. 跑 `api-snapshot.mjs --diff`——确认注册的槽位、读取的服务都还在（槽位清单直接来自安装内的 slot 目录）。
 3. 确认宿主已加载新版本（HMR 重组完成；必要时按 `install-and-devloop.md` 的「HMR 与重启边界」重启）后，验证宿主路由/接口状态码。
 4. 验证 volatile 配置通道仍能投影与写入（`config-channel.md`）。
-5. 按 §4 逐条核对自己用到的接口：投影注册是否已 `await`、右键菜单是否用 `ctx.contextMenus` + 数据贡献 + keyed 图标、菜单锚点是否还传 `getAnchorRect`、客户端清单是否需要 `external`、有没有改 profile patch。
+5. 按 §4 逐条核对自己用到的接口（重点：客户端是否还打包 React 18、槽位是否收到新增的 `useTheme` 标准 prop、`ctx.emit` 的错误是否按 `AggregateError` 处理）：投影注册是否已 `await`、右键菜单是否用 `ctx.contextMenus` + 数据贡献 + keyed 图标、菜单锚点是否还传 `getAnchorRect`、客户端清单是否需要 `external`、有没有改 profile patch。
 6. UI：让用户刷新页面确认；没有浏览器控制工具时**不要**声称界面正常。
 7. 把新的实测结论与版本号一起写进插件文档，**不要只写「改了什么」**。
 8. 核对 `engines.dsh` / `@deepseek-ai/dsh*` peer 与目标宿主版本（§5）。
