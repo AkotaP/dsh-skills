@@ -1,6 +1,6 @@
 # 版本与兼容（升级前后怎么快速对齐）
 
-本文件基线：**DSH `0.2.3-alpha.2`**（cordis `4.2.0-alpha.1`、schemastery `3.20.0-alpha.1`、cordis-plugin-loader `1.2.0-alpha.1`、cordis-plugin-include `1.2.0-alpha.1`、cosmokit `1.10.0-alpha.1`、Node `24.22.3`）。DSH 迭代很快，**下文所有「实测」都绑这个版本**；升级后按 §1 → §3 → §4 重新核对，不要照搬。
+本文件基线：**DSH `0.3.0-rc.1`**（cordis `4.2.0`、schemastery `3.20.0`、cordis-plugin-loader `1.2.0`、cordis-plugin-include `1.2.0`、cosmokit `1.10.0`、Node `24.22.3`；392 个包、客户端槽位 150 个）。DSH 迭代很快，**下文所有「实测」都绑这个版本**；升级后按 §1 → §3 → §4 重新核对，不要照搬。
 
 ## 1. 先读出版本（不要凭记忆）
 
@@ -41,13 +41,13 @@ diff 输出五类变化：**包新增/移除、包版本变化、槽位新增、
 
 **不想跑脚本时的手工办法**：读安装内该包的 `src/*.ts`，搜你依赖的符号。搜不到 = 一定没有；搜得到 ≠ 契约没变（可能保留兼容实现，也可能只是内部用法）。
 
-## 4. 必须知道的破坏性改动（截至 `0.2.3-alpha.3`）
+## 4. 必须知道的破坏性改动（截至 `0.3.0-alpha.1`）
 
 每条都标「现状」：**已生效**=安装里就是新契约；**弃用**=旧写法还能跑但已标记废弃；**未生效**=指南已发布、当前安装还是旧契约。
 
 > **别信指南目录名**：`docs/upgrade-guide/<版本>/` 的目录按计划归口，代码可能晚一档发布（实测：投影句柄的指南在 `v0.2.1-rc.2/` 下，代码到 `0.2.2-alpha.2` 才进 tag）。判断某个改动是否已生效，以安装内 `src/` 为准（§3 的手工办法）。
 >
-> **索引按「升级前版本」分节，随打包生成**：`0.2.3-alpha.2` 的索引有 `v0.2.2-rc.1` … `v0.2.3-alpha.1` 共六节。某节缺失只表示那一版没引入需要迁移的条目（`0.2.3-alpha.2` 只把 Node 要求提到 24.22.3+/26.13.1+，所以没有新节）。另外 **0.2.2 线没有正式版**：npm 的 `latest` 停在 `0.2.2-rc.5`，`0.2.3-*` 走 alpha 频道——「从 0.2.2 升级」实际是「从 rc 线某一版升级」，先确认自己那一版，再按节次逐跳。
+> **索引按「升级前版本」分节，随打包生成**：`0.3.0-rc.1` 的索引从 `v0.1.7-rc.2` 到 `v0.3.0-alpha.1` 共 **22 节**。某节缺失只表示那一版没引入需要迁移的条目。注意 **rc 版本不单独建目录**：`0.3.0-rc.1` 没有自己的升级指南，最后一条是 `v0.3.0-alpha.1`（讲的是 alpha.1 要改什么），alpha.1 → rc.1 之间的变化只能靠 §3 的快照 diff 与包 `README`/`src` 自查——本文件这一轮实测到的唯一差异是槽位 **144 → 150**。另外 **0.2.2 线没有正式版**：npm 的 `latest` 停在 `0.2.2-rc.5`——「从 0.2.2 升级」实际是「从 rc 线某一版升级」，先确认自己那一版，再按节次逐跳。
 
 ### 4.1 Session 投影注册改为异步句柄（`0.2.2-alpha.2` 起）
 
@@ -132,7 +132,7 @@ diff 输出五类变化：**包新增/移除、包版本变化、槽位新增、
 
 ### 4.9 `0.2.3-alpha.2`：客户端 React 19、槽位标准 props、清单与安装边
 
-**现状：已生效（`0.2.3-alpha.4` 实测）。** 官方指南在 `upgrade-guide/v0.2.3-alpha.2/`，30 条。会打到插件的：
+**现状：已生效（`0.3.0-rc.1` 复测仍生效）。** 官方指南在 `upgrade-guide/v0.2.3-alpha.2/`，30 条。会打到插件的：
 
 - **客户端运行时换成 React 19**（`react-19-client-runtime`）。浏览器模块表从 React 18.3 换成 19.3，DSH 不再支持 React 18：自带一份 React 18 副本的 bundle 创建的元素在 React 19 下**不渲染**；`ReactDOM.render`、`unmountComponentAtNode`、`findDOMNode`、`react-dom/test-utils`、字符串 ref、legacy context、函数组件上的 `defaultProps`/`propTypes` 全部失效。迁移：一律 `require('react')` 走模块表、不要打包第二份 React；`element.ref` 改读 `element.props.ref`；TS 里全局 `JSX` 命名空间没了、`useRef` 必须带初始值。
 - **槽位标准 props 变必需**（`theme-standard-prop` / `responsive-standard-props`）：每个 Slot 组件收到必需的 `useTheme`；手写完整 props 的还要提供 `responsive` 与 `document` hooks。用 `ctx.slots.register` 注册、由框架注入 props 的组件不受影响；自己构造 props 或直接调渲染函数的才要补。
@@ -147,7 +147,7 @@ diff 输出五类变化：**包新增/移除、包版本变化、槽位新增、
 
 ### 4.10 `0.2.3-alpha.3`：emit 语义、会话数据包、指示器槽位删除
 
-**现状：已生效（`0.2.3-alpha.4` 实测）。** 官方指南在 `upgrade-guide/v0.2.3-alpha.3/`，23 条。插件相关：
+**现状：已生效（`0.3.0-rc.1` 复测仍生效）。** 官方指南在 `upgrade-guide/v0.2.3-alpha.3/`，23 条。插件相关：
 
 - **`ctx.emit()` 隔离监听器错误**（`cordis-emit-error-isolation`）：现在会跑完所有监听器，把同步异常合并成一个 `AggregateError` 抛出（message：`one or more listeners of event "<name>" failed`，`.errors` 按监听器顺序）；监听器返回的 Promise 被拒只按 error 级别记日志，不再逃逸成 `unhandledRejection`。迁移：以前 catch 某个监听器自身错误的地方改 catch `AggregateError`。
 - **监听器移除改为快照**（`cordis-listener-removal-snapshot`）：一次 dispatch 进行中被注销的监听器本轮不再执行；`waterfall` 链继续走下一个监听器。
@@ -157,7 +157,26 @@ diff 输出五类变化：**包新增/移除、包版本变化、槽位新增、
 - **会话数据重构**（`session-data-package` / `session-store-package` / `session-construction-data`）：数据移入 `@deepseek-ai/dsh-session-data`，经 `ctx.sessionData` 创建/恢复/读取/fork；`@deepseek-ai/dsh-session` **不再是插件**，composition 要挂 `@deepseek-ai/dsh-session-store`（它也导出 `Session` / `SessionStore` 等名字）；旧的静态工厂与 `SessionStore` 的创建/fork 重载移除。插件侧要点：读会话走 `ctx.sessionData`，别再把 `dsh-session` 当插件行挂。
 - **`tool-call-parent`**：工具调用带上父级关系；**`ptc-state-loss`**：自定义持久 PTC provider 要在不可用时报 `reportStateLoss(owner)`；**`liveshare-plugin-offer-waits-for-bundles`**：LiveShare 要等插件管理器报告 bundles 后才给查看者提供插件方法。
 
-> 官方指南目前收录到 `v0.2.3-alpha.3`；`0.2.3-alpha.4` 是补丁版，没有单独的插件破坏性条目。升级后仍按 §3 做一次 API 快照 diff。
+### 4.11 `0.2.3-alpha.4`：会话面板活动服务改名、Session 状态迁入 `ctx.sessionData`、执行环境改名
+
+**现状：已生效（`0.3.0-rc.1` 实测）。** 官方指南在 `upgrade-guide/v0.2.3-alpha.4/`，22 条。会打到插件的：
+
+- **会话面板活动服务改名**（`session-panel-activities-api`）：客户端 `ctx.sessionActivities.registerSource(...)` → `ctx.sessionPanelActivities.register(...)`；类型 `SessionActivities`/`SessionActivitySource`/`SessionActivityStatus` → `SessionPanelActivities`/`SessionPanelActivity`/`SessionPanelActivityItem`/`SessionPanelActivityItemStatus`，旧的 `{ id, status }` 条目换成 `SessionPanelActivityItem`。`ui-session-panel/client`、`ui-jobs/client`、`ui-agent-team/client` 移除了内部组件与快照类型的重导出（`SessionPanelProps`、`SessionPanelInjected`、`SessionIsland`、`SessionPanelSectionEntry`、`ProjectRowProps`、`JobsSectionProps`、`TeamBoardProps` …），分栏与活动改用 `SessionPanelSectionOwnerProps`、`PanelFoldProps`、`PanelDetailsProps`、`SessionPanelActivityItem*OwnerProps`。**实测**：这是**客户端**服务，由 `dsh-client-ui-session-panel` 用 `ctx.reflect.provide('sessionPanelActivities', …)` 提供；`inject` 里写 `'sessionPanelActivities'`。配套槽位是 `conversation.session.panel.activity.{icon, item.*}`（本轮新增的 4 个 `item` 子槽位就在其中）。
+- **注册的 Session 状态迁入 `ctx.sessionData`**（`session-state-map`）：`ctx.sessionData.register({ key, init, apply, stateVersion?, stateSchema? })` 返回可 `await` 成 `SessionStateHandle`（`stateOf` / `readerFor` / `dispose`）的 disposer；`evaluateState` 删除。投影注册表删掉 `checkpoint`/`restore`/`restoreFloor`/`viewCheckpoint`/`hydrate`/`cachedSnapshot` 与 `ProjectionCheckpoint`/`ProjectionCheckpointRow` 类型；`getProjections(subject, keys?)` 是热读，`snapshot`/`snapshotData` 弃用；`getProjectionsFromCache(header, keys?, { acceptLowerFormatVersion? })` 是零 I/O 读；`sessionProjectionCache.cachedPredecessorTitle(header)` 删除，改 `checkpointRowsFor(data)` / `checkpointRowsForHeader(header, options?)`。**组合要求**：`sessionData` provider 必须排在 `@deepseek-ai/dsh-session-projection` 之前（随发行 bundle 已经如此）。**实测**：`evaluateState` 在 `dsh-session-projection/src` 已搜不到，`getProjectionsFromCache` 在。
+- **投影通知与失败单元**（`session-projection-publication` / `session-projection-stopped-units`）：变更通知改为每个被驱动事件发一帧，并用其值反映到的日志 watermark 标记；单元 `apply` 抛错时**停**在已接受的事件处，不再让读取整体失败，`ProjectionSnapshot` 用新增的 `meta` / `error` 字段报告——靠 catch 判断「投影坏了」的代码改读 `error`。
+- **`ArraySessionData` 构造函数多一个参数**（`session-data-service-binding`）：第二参是创建它的 `sessionData` 服务，服务实例随插件过期；自己 new 数据容器做测试替身的要跟着改。
+- **Agent 创建改走 `ctx.agents`**（`agent-creation-registry` / `declarative-agent-config`）：`dsh-agent-loop` 不再暴露工厂创建方法与启动器配置的 agent 标识上下文值，也不再接受 `config.agents`、不再发 `agent-loop/config-start-failed`。`ctx.agents` 实测存在（`dsh-agent` 提供）。
+- **工具执行环境改名 `exec-host`**（`exec-host-rename`）：包与服务名从此前的 `exec-env*` 改为 `exec-host*`（`dsh-exec-host`、`dsh-exec-host-ssh`、`dsh-fs-exec-host`、`dsh-tool-exec-host`、`dsh-client-ui-exec-host`），持久化 `workspace-root/change` 字段与默认远程 SSH 守护进程路径一并改名。**实测**：安装内已无任何 `exec-env` 包。
+- **「DeepSeek 会话导入」不再是 bundle**（`deepseek-chat-import-bundle-retired`）：`@deepseek-ai/dsh-deepseek-chat-import` 仍存在，但 `dsh.bundle` 为 null、不再导出 `./cordis.patch.yml`；`deepseek-chat-import` 行改由 `@deepseek-ai/dsh-web-app` 在所有 Web/桌面 profile 挂载，入口从「新建会话」旁按钮移到 设置 → 通用设置 → 数据管理。该行新增 `stagingDirectory`（压缩包落盘暂存，默认上限 512 MiB → 5 GiB），`DeepseekChatImportRequest.archive`（字节）换成 `archiveFd`（文件描述符）。**实测**：exports 里已无 `./cordis.patch.yml`。**连带影响**：不能再用它当「完整 bundle 样例」，见 `SKILL.md` §6。
+- 其余条目与 UI 插件关系小：`pi-ai-1-9-model-catalog`（删 22 个模型 ID）、`app-cast-frame-rate`（30 → 15 fps）、`cua-*`（Computer Use 的平台行为）、`forge-viewer-list-queries` / `forge-tool-missing-failure`（Forge 类型与错误码）、`ptc-bootstrap-protocol`（自定义 Node PTC bootstrap 协议 5 → 6）、`unrecorded-session-preset`、`working-directory-context-plugin`。碰这些子系统时再去读对应 `guide.zh.md`。
+
+### 4.12 `0.3.0-alpha.1`：`dsh-client-ui-rewind` 移除
+
+**现状：已移除（`0.3.0-rc.1` 安装里没有该包）。** 官方指南 `upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/`（该版本只有这一条）：实验性 bundle `@deepseek-ai/dsh-client-ui-rewind` 及其全部入口、`ctx.rewind` 服务、`rewind` Remote、已发送消息下的「撤回并从此处重来」控件全部删除。
+
+迁移：从 `dsh.profile.bundles`、`$DSH_HOME/cordis.patch.yml` / profile patch / `--patch` overlay 里的 `id: rewind` 行、`compatibility.json` 的 `@deepseek-ai/dsh-client-ui-rewind@…` 项，以及插件代码里对该包的 import 与对 `ctx.rewind` / `rewind` Remote 的调用中清掉它。已存在的 `origin: 'rewind'` 会话仍按普通会话读取。**自己没装过这个 bundle 的 profile 不受影响**——本轮升级后 `dsh.profile.bundles` 与 patch 里都没有它。
+
+> 收尾提醒：`0.3.0-rc.1` 没有独立的升级指南目录（最新是 `v0.3.0-alpha.1`）。升级后仍按 §3 做一次 API 快照 diff，别只依赖指南。
 
 ## 5. 声明宿主版本：会被真实检查（不是纯声明）
 

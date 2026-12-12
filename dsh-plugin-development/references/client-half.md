@@ -30,6 +30,7 @@ window.__ModuleLoader__.load({
 
 - `factory(require)` 里**只能 `require` 模块表里的包**。表分两层：
   - **基线表（恒在，随 Web 外壳静态提供）**：`react`、`react/jsx-runtime`、`react-dom`、`react-dom/client`、`@deepseek-ai/cordis`、`zod`、`@tanstack/react-virtual`、`@deepseek-ai/dsh-client-store`、`@deepseek-ai/dsh-client-ui-slots`、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-ui-dockkit`。直接 require，**不用安装、不要写进 `dependencies`**。
+  - **`0.2.3-alpha.2` 起的分化**（`0.3.0-rc.1` 实测）：`ui-slots` / `ui-primitives` / `dockkit` 现在**同时也是安装内的 `immediately` 动态插件包**——能读 `README.md`、`src/*.ts`、`package.json`，`<pkg>/client` 是推荐说明符，包根在 Node 里是空 Host 行。`@deepseek-ai/dsh-client-store` 与 react / zod 等原生模块**仍然只在基线表里**，安装内没有它们的包。
   - **其余**：要么在 `package.json` 的 `dsh.client.external` 里列成精确模块请求（含 `<pkg>/client` 子路径），由宿主组合进图；要么别 require。解析不到时浏览器侧直接抛错，整个客户端半不加载。
   **不要**再装一份 React、不要 CDN/UMD。`dsh.client.inject` 只是**包名依赖边**（工厂到达顺序 / 组合），不是服务注入——服务注入写在返回对象的 `inject` 里。
 - factory 里不做事（保持无副作用），一切注册放 `apply(ctx)`。
@@ -157,7 +158,7 @@ const primitive = (legacy, current) =>
 
 **当前版本的两处硬改动**（旧名没有兼容别名，容错包装也救不了）：右键菜单的类型/hook/**服务名/图标形式**见 `version-compat.md` §4.2；`useAnchoredPosition` 与 `Menu.getAnchorRect` 在 `0.2.2-rc.2` **已经移除**（改 CSS 锚点 / `anchorRef` / `anchorPoint`），见 §4.5。
 
-**关于 `@deepseek-ai/dsh-client-ui-primitives`**：它**不是安装内的独立 npm 包**，只是浏览器基线模块表里的一个模块（`dsh-client-ui-slots`、`dsh-client-ui-dockkit` 同理）。因此：require 它不需要安装、也不该写进 `dependencies`；但它**没有 `package.json` / 类型文件可读**，契约只能从模块导出面与官方 README 反推，且跨版本会改名（实测：图标导出换过后缀、`useAnchoredPosition` 在 `0.2.2-rc.2` 被移除）。折中做法：**只读导出**、全部走上面的容错包装、升级时把它当"可能改名/可能消失"的东西；不愿承担耦合就照官方建议，把目标控件的结构/样式抄进自己插件（类名改成自己的前缀）。
+**关于 `@deepseek-ai/dsh-client-ui-primitives`**：require 它不需要安装、也不该写进 `dependencies`。**`0.3.0-rc.1` 的现状**：它已经是安装内的包（`node_modules/@deepseek-ai/dsh-client-ui-primitives`，`dsh.client.immediately: true`），可以读 `README.md` 与 `src/*.ts` 查真实导出面；但**没有随包发布的类型声明**（没有 `lib/types`），TS 里仍要自己写类型，且跨版本会改名（实测：图标导出换过后缀、`useAnchoredPosition` 在 `0.2.2-rc.2` 被移除）。折中做法：**只读导出**、全部走上面的容错包装、升级时把它当"可能改名/可能消失"的东西；不愿承担耦合就照官方建议，把目标控件的结构/样式抄进自己插件（类名改成自己的前缀）。
 
 ## 不要做的事
 

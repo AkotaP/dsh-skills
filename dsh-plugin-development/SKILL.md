@@ -8,9 +8,9 @@ whenToUse: 需要编写、修改、安装或排查 DSH 插件时；或官方 dsh
 
 本 skill 补官方 `dsh-doc` skill 的缺口：**官方流程假定 creator mode 工具存在**（`plugin_manager`、`cordis_inspect_*`），但 `ptc`/`standard` preset 并不挂载它们；官方文档中另有若干条命令在 Desktop profile 下实测不可用。`0.2.2-rc.2` 起官方把四件套 skill 合并成 `dsh-doc`（旧名加载会失败），并把**源码与整套文档随安装发布**——本 skill 的第 §1、§6 与 `paths.md` 已按此重写。
 
-> **版本敏感**：本 skill 当前基线为 **DSH `0.2.3-alpha.4`**（cordis `4.2.0-alpha.3`、Node `24.22.3`；客户端槽位 **144** 个，见 `references/slots.md`）。**`engines.dsh` 会被真实校验，不满足会禁用插件**；0.2.x 已积累 10 组面向插件的破坏性改动——投影注册句柄化、右键菜单改名/服务改名、投影 snapshot 范围、Loader 条目树/Include、**CSS 锚定菜单（`0.2.2-rc.2` 起已生效）**、客户端清单 `external`、Plugin Manager `update`，以及 **`0.2.3-alpha.1` 的一批：会话状态变独立服务、命名路由默认要鉴权、`ctx.root` 移除、MCP 探测改走 `ctx.mcpClientHost`、客户端产物 `meta` 与样式托管**（§4.8），以及 **`0.2.3-alpha.2` 的 React 19 客户端运行时 + 槽位标准 props（`useTheme` / `responsive` / `document`）**、**`0.2.3-alpha.3` 的 `ctx.emit` 错误隔离 + 会话数据包（`ctx.sessionData`）**（见 `references/version-compat.md` §4.9–§4.10）。下文标「实测」的结论都绑定该版本，**升级后重新核对，不要照搬**。
+> **版本敏感**：本 skill 当前基线为 **DSH `0.3.0-rc.1`**（cordis `4.2.0`、Node `24.22.3`；392 个包、客户端槽位 **150** 个，见 `references/slots.md`）。**`engines.dsh` 会被真实校验，不满足会禁用插件**；0.2.x–0.3.0 已积累 12 组面向插件的破坏性改动——投影注册句柄化、右键菜单改名/服务改名、投影 snapshot 范围、Loader 条目树/Include、**CSS 锚定菜单（`0.2.2-rc.2` 起已生效）**、客户端清单 `external`、Plugin Manager `update`，以及 **`0.2.3-alpha.1` 的一批：会话状态变独立服务、命名路由默认要鉴权、`ctx.root` 移除、MCP 探测改走 `ctx.mcpClientHost`、客户端产物 `meta` 与样式托管**（§4.8），以及 **`0.2.3-alpha.2` 的 React 19 客户端运行时 + 槽位标准 props（`useTheme` / `responsive` / `document`）**、**`0.2.3-alpha.3` 的 `ctx.emit` 错误隔离 + 会话数据包（`ctx.sessionData`）**、**`0.2.3-alpha.4` 的会话面板活动服务改名（`sessionActivities` → `sessionPanelActivities`）、Session 状态迁入 `ctx.sessionData`、执行环境改名 `exec-host`**，以及 **`0.3.0-alpha.1` 移除 `dsh-client-ui-rewind`（整个 `ctx.rewind` 服务）**（见 `references/version-compat.md` §4.9–§4.12）。下文标「实测」的结论都绑定该版本，**升级后重新核对，不要照搬**。
 >
-> **`0.2.2-rc.2` 起的便利**：安装自带了 **340/341 个包的原始 TS 源码**（`src/`，exports 暴露 `./src/*`）和 **整套官方文档**（`$DSH_INSTALL_DIR/docs/`：`user/develop`、`subsystems`、`cookbook`、`cordis-tutorial`、`upgrade-guide`…），还生成了**槽位契约目录** `dsh-cordis-client-runner/src/client/slot-catalog.ts`。查契约先读这些，别再从压缩后的 `lib/*.js` 里猜；定位与读法见 `references/paths.md` §3–§5。
+> **`0.2.2-rc.2` 起的便利**：安装自带了 **389/392 个包的原始 TS 源码**（`src/`，exports 暴露 `./src/*`；3 个例外：`dsh-desktop-host`、`libreoffice-kit`、`libreoffice-kit-win32-x64`）和 **整套官方文档**（`$DSH_INSTALL_DIR/docs/`：`user/develop`、`subsystems`、`cookbook`、`cordis-tutorial`、`upgrade-guide`…），还生成了**槽位契约目录** `dsh-cordis-client-runner/src/client/slot-catalog.ts`。查契约先读这些，别再从压缩后的 `lib/*.js` 里猜；定位与读法见 `references/paths.md` §3–§5。
 >
 > **热重载的现状**：`dsh-base` 的 `hmr` 行一直在，默认在有 `profileContext` 时启用（`root: []` 只表示不监听源码文件）。**`0.2.1-alpha.3` 起**它纳入 `recomposeProfile()`：除配置重组外还发布新的运行时解析、替换磁盘上变过的已加载模块——所以装插件、开关插件、改已加载插件（含 link 插件）的宿主半代码都**不需要重启**；例外清单见 `references/install-and-devloop.md` 的「HMR 与重启边界」。
 
@@ -29,11 +29,11 @@ whenToUse: 需要编写、修改、安装或排查 DSH 插件时；或官方 dsh
 
 ## 1. 事实基线（实测）
 
-- 版本不是常量：按 `references/version-compat.md` §1 读**安装根**（`$DSH_INSTALL_DIR/../../..`，包名 `@deepseek-ai/dsh-desktop-runtime`）的 `desktop-runtime.json` 与各包 `package.json`（当前为 DSH `0.2.3-alpha.4`、cordis `4.2.0-alpha.3`、Node `v24.22.3`；版本号会漂，以现场安装为准）。
+- 版本不是常量：按 `references/version-compat.md` §1 读**安装根**（`$DSH_INSTALL_DIR/../../..`，包名 `@deepseek-ai/dsh-desktop-runtime`）的 `desktop-runtime.json` 与各包 `package.json`（当前为 DSH `0.3.0-rc.1`、cordis `4.2.0`、Node `v24.22.3`；版本号会漂，以现场安装为准）。
 - shell 中会注入 `DSH_HOME`（数据根目录，默认 `~/.dsh`）、`DSH_PROFILE`（当前 profile 名）、`DSH_PROFILE_DIR`（该 profile 目录）、`DSH_INSTALL_DIR`（**运行中的 CLI 包目录**，asar 内）与 `DSH_NODE_EXECUTABLE`（运行 harness 的可执行文件；Desktop 下是 Electron 程序本体）。`DSH_PROFILE` 未设置表示 harness 未以 profile 启动。取值与用途见 `references/paths.md` §1。
-- **`dsh --profile desktop --dump-config` 在 Desktop profile 下失败**：`error: profile "desktop" is managed exclusively by the Electron application`。查看合成配置需改用 §5 的方式。
+- **`dsh --profile desktop --dump-config` 在 Desktop profile 下失败**：stderr 输出 `error: profile "desktop" is managed exclusively by the Electron application`，**退出码却是 0**（`0.3.0-rc.1` 复测仍是如此）——别只看 exit code 就以为拿到了配置。查看合成配置需改用 §5 的方式。
 - 官方包与安装同处一个 asar 归档，**位置随安装目录变化**，不要写死。`rg`/`glob`/`pwsh` 的 `ls`/`cat` 对 asar 一律 `ENOENT`，能读的三条路：`run_code` 的 `node:fs`、宿主 read 工具、shell 里 `ELECTRON_RUN_AS_NODE=1 $DSH_NODE_EXECUTABLE`（管道被沙箱禁，结果写文件）——见 `references/paths.md` §3。
-- **读一个包的顺序（`0.2.2-rc.2` 起）**：`README.md` → **`src/*.ts`（当前 340/341 个包随安装带原始 TS）** → `lib/index.js`（构建产物，无 sourcemap；约 1/4 的包还带 `lib/types/**/*.d.ts`）。查 API 先读 `src`，比啃压缩产物快得多。
+- **读一个包的顺序（`0.2.2-rc.2` 起）**：`README.md` → **`src/*.ts`（当前 389/392 个包随安装带原始 TS）** → `lib/index.js`（构建产物，无 sourcemap；约 1/4 的包还带 `lib/types/**/*.d.ts`）。查 API 先读 `src`，比啃压缩产物快得多。
 - 最小插件通常是一个 npm 包，包含两半；一个 bundle 也可组合多个独立插件包（见 §2.6）：
   - **宿主半** `lib/index.js`：普通 Node ESM，运行在 DSH 宿主进程内。
   - **客户端半** `lib/client.js`：浏览器 bundle，形如 `window.__ModuleLoader__.load({ id, factory })`。
@@ -87,7 +87,7 @@ my-plugin/
 `engines.dsh` 会被 DSH 真实检查（写了它就只看它，没写才回退看 `@deepseek-ai/dsh*` peer），不满足会禁用插件、拒绝安装；要兼容 `0.2.0` 旧宿主就在 `peerDependencies` 里再写同范围的 `@deepseek-ai/dsh`。详见 `references/version-compat.md` §5。
 
 - **`dsh.client.inject` 是包名依赖边，不是服务注入**：它决定客户端工厂到达顺序与组合；Cordis 服务注入写在客户端插件 `return { inject: [...] }` 里。
-- **`dsh.client.external`** 只列**超出基线模块表**的精确模块请求（含 `<pkg>/client` 子路径）。基线表固定为：`react`、`react/jsx-runtime`、`react-dom`、`react-dom/client`、`@deepseek-ai/cordis`、`zod`、`@tanstack/react-virtual`、`@deepseek-ai/dsh-client-store`、`@deepseek-ai/dsh-client-ui-slots`、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-ui-dockkit`——这些不用安装、也不要写进 `dependencies`。
+- **`dsh.client.external`** 只列**超出基线模块表**的精确模块请求（含 `<pkg>/client` 子路径）。基线表（`0.3.0-rc.1` 实测）：`react`、`react/jsx-runtime`、`react-dom`、`react-dom/client`、`@deepseek-ai/cordis`、`zod`、`@tanstack/react-virtual`、`@deepseek-ai/dsh-client-store`、`@deepseek-ai/dsh-client-ui-slots`、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-ui-dockkit`——表里的模块不用安装、也不要写进 `dependencies`。**但三者关系已经变了**：自 `0.2.3-alpha.2` 起 `ui-slots` / `ui-primitives` / `dockkit` 是**安装内的 `immediately` 动态插件包**（有 `package.json`、README、`src`，`<pkg>/client` 是推荐说明符，包根在 Node 里是空 Host 行），可以直接读源码；`dsh-client-store` 仍**只是**基线模块表里的模块（安装内没有这个包）。要确认某个名字算不算基线，看 `dsh-client-modules` 的基线表与目标包的 `package.json` 的 `dsh.client`。
 - **展示元信息**（`0.2.2-rc.2` 起插件页会读）：`./locale/*.json` 里的 `meta.title`、`meta.description`，可选 `meta.detail` 指向详情文档（相对路径，默认上限 1 MiB），图标走 `./icon` 导出（SVG/PNG/JPEG/WebP，≤256 KiB，必须在包内）或 `package.json` 顶层 `icon`。只写 `meta.title` 不写 `description` 会让插件页显示得很空，模板见官方 `dsh-doc/templates/decoration/`。
 
 `cordis.patch.yml`（行 id 必须与客户端 `configForms.get(id)` 一致）：
@@ -241,13 +241,14 @@ window.__ModuleLoader__.load({
 | 设置页分区 | `@deepseek-ai/dsh-client-ui-settings-general`、`@deepseek-ai/dsh-client-ui-settings-models` |
 | 侧边栏会话行的按钮与「…」菜单项 | `@deepseek-ai/dsh-client-ui-workspace`、`@deepseek-ai/dsh-client-ui-schedule` |
 | volatile 配置通道的服务端实现 | `@deepseek-ai/dsh-settings`（README + `lib/index.js`） |
-| 槽位注册与渲染契约 | `@deepseek-ai/dsh-client-ui-renderer`（渲染绑定）+ `dsh-cordis-client-runner` 的 `src/client/slot-catalog.ts`（槽位契约；`ui-slots` / `ui-primitives` **不是安装内的包**，只在浏览器基线模块表里） |
+| 槽位注册与渲染契约 | `@deepseek-ai/dsh-client-ui-renderer`（渲染绑定）+ `dsh-cordis-client-runner` 的 `src/client/slot-catalog.ts`（槽位契约）。`ui-slots` / `ui-primitives` / `dockkit` 自 `0.2.3-alpha.2` 起是安装内的动态插件包，可直接读 `README.md` 与 `src/`；只有 `@deepseek-ai/dsh-client-store` 与 react/zod 等原生模块仍只在浏览器基线模块表里 |
 | 客户端热更行为 | `@deepseek-ai/dsh-client-hmr`（README） |
 | 槽位契约（kind/必填项/ownerProps/声明者/风险） | `@deepseek-ai/dsh-cordis-client-runner` 的 `src/client/slot-catalog.ts`（生成的 `CLIENT_SLOT_API`） |
 | 客户端清单字段与 `external` 规则 | `@deepseek-ai/dsh-package-manifest` 的 `src/types.ts`、`@deepseek-ai/dsh-client-modules` 的 `src/client/manifest.ts` |
 | 右键菜单贡献与图标 | `@deepseek-ai/dsh-client-ui-context-menu`（README + `src/client/registry.ts`） |
 | 安装/更新/版本豁免 API | `@deepseek-ai/dsh-plugin-manager`（README + `src/tools.ts`、`src/operations.ts`） |
-| **完整 bundle 样例**（宿主半 + 客户端半 + 自定义服务 + 图标/详情/locale 资源） | `@deepseek-ai/dsh-deepseek-chat-import`（`cordis.patch.yml` + `client/` + `lib/typert.*`，注册 `deepseekChatImport` 服务，占用 `sidebar.session.action` 槽位） |
+| **完整 bundle 样例**（`cordis.patch.yml` + 宿主半 + 客户端半 + 图标/locale + 自带 README/详情文档） | `@deepseek-ai/dsh-timeline`（`dsh-timeline` 目录：`cordis.patch.yml`、`lib/{index,client}.js`、`icon.svg` + `package.json` 顶层 `icon`、`locale/*.json`、`docs/DETAIL.zh.md`；宿主半有工具、投影、代理委派，客户端半挂侧栏与会话区槽位）。更轻的对照：`@deepseek-ai/dsh-client-ui-connectors`、`@deepseek-ai/dsh-session-auto-resume` |
+| **非 bundle 的「纯插件」样例**（宿主半 + 客户端半 + Remote + typert + locale） | `@deepseek-ai/dsh-deepseek-chat-import`——**注意 `0.2.3-alpha.4` 起它不再是 bundle**（`dsh.bundle` 为 null、无 `./cordis.patch.yml`），行由 `@deepseek-ai/dsh-web-app` 挂载，入口在 设置 → 通用设置 → 数据管理 |
 
 读法：先读该包目录下的 `README.md`（第一权威），再读 `src/*.ts`（`0.2.2-rc.2` 起随安装带源码），`lib/index.js` 只在需要确认构建产物行为时看。第三方插件仓库同样可作样例，但要注意其适配的 harness 版本可能不同——`0.2.2-rc.2` 起 CSS 锚点菜单与 `ctx.contextMenus` 已生效，旧样例很可能还停在 `getAnchorRect` / `ctx.menus`。
 
@@ -275,7 +276,7 @@ node scripts/api-snapshot.mjs --diff before.json
 | 宿主半：导出形态、inject 与 ctx.get、Config/volatile、路由、生命周期、错误约定 | `references/host-half.md` |
 | 客户端半：模块格式、slots 注册、**配置 UI 放哪儿（设置分区 / 插件页四槽位）**、locale、CSS、热更、版本容错 | `references/client-half.md` |
 | 多组件独立开关、具名子包、展示元信息、发布包验收及平滑升级 | [multi-components.md](references/multi-components.md) |
-| 槽位清单（`0.2.3-alpha.4` 共 144 个，含 kind/声明者/替换风险）与权威目录用法 | `references/slots.md` |
+| 槽位清单（`0.3.0-rc.1` 共 150 个，含 kind/声明者/替换风险）与权威目录用法 | `references/slots.md` |
 | volatile 配置通道：宿主 schema + 客户端 configForms 读写与报错 | `references/config-channel.md` |
 | 两条安装路线、依赖解析不对称、HMR 与何时需要重启、发版、回滚 | `references/install-and-devloop.md` |
 | 离线测试 harness 的写法、断言范围、沙箱下的跑法 | `references/testing.md` |

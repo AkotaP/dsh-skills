@@ -70,3 +70,12 @@
 40. **只读服务就不用注入** → 会话状态表在 `0.2.3` 变成了独立子服务 `uiSession.sessionStatus`，**读它也要注入**。没注入时 `ctx.get('uiSession').sessionStatus` 会抛 `cannot get property "uiSession.sessionStatus" without inject`；如果这个读取在 `try` 里（检测循环最常见），整轮逻辑会被静默跳过——表现为「插件装了、页面正常、功能就是不响」。实测 `dsh-chime` 的音效与通知就是这样没的：`inject` 补一个 `'uiSession.sessionStatus'` 即恢复，见 `version-compat.md` §4.8。
 41. **命名路由不写 `auth`** → `0.2.3` 起 `webServer.register` 的 `auth` 缺省是 `required`，没有 `webserver/authorize` 准入就回 503。浏览器同源带 Cookie 往往没事，**本机脚本 / CLI / 桌面外壳**发起的调用会全部失败（实测 `dsh-mcp-glue` 的 `mcpctl.mjs`）。自带 loopback + 同源 + token 的本地接口显式写 `auth: 'anonymous'`；排查时先用无 Cookie 的 `curl` 打一发，别在页面里猜。
 42. **按旧导出探测 MCP 桥** → `@deepseek-ai/dsh-mcp-client` 的根入口已经没有 `probeServer`，只剩 `createMcpToolDefinition` / `McpLocalError` / `McpToolError` / `McpClientHost`。`typeof plugin.probeServer !== 'function'` 恒真 → 探测恒 `PROBE_UNSUPPORTED`。改走 `ctx.mcpClientHost.probe(config, { timeoutMs })`（管理插件自己 `new McpClientHost(ctx)`，组合里已有该服务时直接复用），挂载用 `mount()`、校验用 `validate()`。
+
+## 实测补充（DSH `0.3.0-rc.1`）
+
+43. **还在用 `ctx.sessionActivities` / `SessionActivitySource`** → `0.2.3-alpha.4` 起改名：客户端服务是 `ctx.sessionPanelActivities`、方法是 `register(...)`、条目是 `SessionPanelActivityItem`、状态是 `SessionPanelActivityItemStatus`；注入名写 `'sessionPanelActivities'`。旧名字在 `0.3.0-rc.1` 里搜不到，注册会抛或 TS 直接报不存在（见 `version-compat.md` §4.11）。
+44. **按 `exec-env` 找包或服务** → 工具执行环境已改名 `exec-host*`：`dsh-exec-host`、`dsh-exec-host-ssh`、`dsh-fs-exec-host`、`dsh-tool-exec-host`、`dsh-client-ui-exec-host`；安装内已无任何 `exec-env` 包。
+45. **还想装 `@deepseek-ai/dsh-client-ui-rewind` / 用 `ctx.rewind`** → `0.3.0-alpha.1` 起整个移除（bundle、`ctx.rewind`、`rewind` Remote、消息下的撤回控件）。registry 上最后是 `0.3.0-alpha.1` 那份，装回去会因运行时 peer 版本校验失败而无法加载；从 `dsh.profile.bundles`、`id: rewind` 行、`compatibility.json` 与插件代码里一并清掉。
+46. **拿 `@deepseek-ai/dsh-deepseek-chat-import` 当「完整 bundle 样例」** → `0.2.3-alpha.4` 起它不再是 bundle：`dsh.bundle` 为 `null`、不再导出 `./cordis.patch.yml`，`deepseek-chat-import` 行由 `@deepseek-ai/dsh-web-app` 挂载。看 bundle 清单改读 `dsh-timeline` / `dsh-client-ui-connectors` 这类仍带 `cordis.patch.yml` 的包。
+47. **以为 `ui-slots` / `ui-primitives` / `dockkit` 没有包可读** → `0.2.3-alpha.2` 起它们是安装内的 `immediately` 客户端插件包（有 `package.json`、`README.md`、`src/*.ts`），可以直接读导出面；只有 `@deepseek-ai/dsh-client-store` 与 react / zod 等原生模块仍只在浏览器基线模块表里。注意它们**没有随包发布的类型声明**。
+48. **拿 `plugins.row.config` 当纯追加槽** → 它的 `replaceRisk` 在 `0.3.0-rc.1` 是 `shadows-shipped-ui`：keyed 槽里占用官方已存在的 key 会顶替该行配置。自己插行时 key 用 `'<包名>#<行 id>'` 且行 id 必须是自己的。

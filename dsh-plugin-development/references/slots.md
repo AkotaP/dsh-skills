@@ -11,7 +11,7 @@
 - 运行时等价物：creator mode 的 `cordis_inspect_query`（`what:"client"`）返回的就是这份目录——**有 inspect 用 inspect，没有就读上面那个文件**。
 - 读取方式：`run_code` 里直接 `fs.readFileSync`（asar 可读），或用 shell 的 `ELECTRON_RUN_AS_NODE=1` + `$DSH_NODE_EXECUTABLE` 跑脚本（见 `paths.md` §3）。整份 5000+ 行，**不要整读**：按 `key: '<槽位名>'` 定位，再读同一条目里的字段。
 
-第 5 节的清单是这份目录在 `0.2.3-alpha.4` 的静态抄本（144 条），用于快速检索。清单随版本漂移（`0.2.3-alpha.3` 移除了 `conversation.session.panel.indicator` 等，见 §4）——查名字以目录为准，抄本只保证当前版本。
+第 5 节的清单是这份目录在 `0.3.0-rc.1` 的静态抄本（150 条），用于快速检索。清单随版本漂移（`0.3.0-alpha.1` 新增 6 条、`0.2.3-alpha.3` 移除了 `conversation.session.panel.indicator`，见 §4）——查名字以目录为准，抄本只保证当前版本。
 
 ## 1. 用目录回答四个问题
 
@@ -56,10 +56,11 @@
 | `0.2.2-rc.2 → 0.2.2-rc.3` | **新增 2 条、无消失**：`sidebar.session.action`（hoc，包裹「新建会话」行内容，由 `client-ui-sidebar` 声明）、`workspace.picker.directoryFlow`（single，`workspace.picker` 工厂下的目录选择洞，由 `directory-picker-*` 填充） |
 | `0.2.2-rc.3 → 0.2.3-alpha.2` | **新增 17 条**：`conversation.chat.aside`、`conversation.input.model.pane`、`conversation.input.placeholder`、`conversation.session.panel.{section, section.actions, indicator, environment.row}`（新增的会话状态/面板区域）、`forge.{change-request.card.actions, changes.file.menu, changes.toolbar, diff.comment.actions, diff.line.annotation, review.conversation}`（代码审阅插件新开的六条）、`settings.notice`、`settings.remoteConnection.{content, extensions}`、`sidebar.panellist.trailing`；**消失 2 条**：`conversation.session.header.actions.subagent.footer`（子代理页脚并入会话面板）、`settings.plugins.tab`（内置插件分区删除，改用 `settings.section` 或 `plugins.*`） |
 | `0.2.3-alpha.2 → 0.2.3-alpha.4` | **移除 1 条**：`conversation.session.panel.indicator`（会话面板指示灯槽位删除，标记改由组件自己画）；**新增 13 条**：`connectors.{actions, custom}`、`conversation.chat.user-actions`、`conversation.session.panel.activity.icon`、`settings.general.group` 与 5 个 `settings.general.group.*.item`（内置 General Settings 行改挂组条目槽位）、`sidebar.right.tab.document.office.{native, native.action}`、`sidechat.conversation`；清单现为 **144 条** |
+| `0.2.3-alpha.4 → 0.3.0-rc.1` | **无消失、新增 6 条**：`devtools.bottom.tab`（list/root，新开的 `devtools` 分组）、`conversation.chat.selection-actions`（list，`message-quotes` 经 `conversation.chat.text-interaction` 声明，做选中文本的快捷动作）、`conversation.session.panel.activity.item.{actions, content, details, status}`（会话面板活动条目的四个子槽位，配合 `sessionPanelActivities` 服务的 `SessionPanelActivityItem` 使用）；**风险变化 1 条**：`plugins.row.config` 的 `replaceRisk` 从 `none` 变为 `shadows-shipped-ui`（keyed 槽，占已存在的 key 即顶替官方行配置）；清单现为 **150 条** |
 
 
 
-## 5. 清单（`0.2.3-alpha.4`，144 条）
+## 5. 清单（`0.3.0-rc.1`，150 条）
 
 | 标记 | 含义 |
 |---|---|
@@ -90,7 +91,7 @@
 | `contextMenu.content` | keyed / root | client-ui-context-menu（经 `shell.overlay` 条目） | ⚠ 顶替 |
 | `contextMenu.icon` | keyed / root | client-ui-context-menu（经 `shell.overlay` 条目） | ⚠ 顶替 |
 
-### `conversation`（53）
+### `conversation`（58）
 
 | 槽位 | 类型 / scope | 声明者 | 风险 |
 |---|---|---|---|
@@ -103,6 +104,7 @@
 | `conversation.chat.message.images` | single / session | client-ui-chat（经 `conversation.chat.node` 条目） | ⚠ 顶替 |
 | `conversation.chat.node` | keyed / session | client-ui-chat（经 `conversation.chat.flow` 条目） | ⚠ 顶替 |
 | `conversation.chat.reasoning.body` | single / session | client-ui-chat（经 `conversation.chat.node` 条目） | ⚠ 顶替 |
+| `conversation.chat.selection-actions` | list / session | message-quotes（经 `conversation.chat.text-interaction` 条目） | — 追加 |
 | `conversation.chat.text-interaction` | keyed / session | client-ui-chat（经 `conversation.view` 条目） | ⚠ 顶替 |
 | `conversation.chat.turnTail` | list / session | client-ui-chat（经 `conversation.chat.node` 条目） | — 追加 |
 | `conversation.chat.user-actions` | list / session | client-ui-chat（经 `conversation.chat.node` 条目） | — 追加 |
@@ -141,6 +143,10 @@
 | `conversation.session.header.utilities` | list / session | client-ui-conversation（经 `conversation.session.header` 条目） | — 追加 |
 | `conversation.session.header.views.actions` | list / root | client-ui-conversation（经 `conversation.session.header` 条目） | — 追加 |
 | `conversation.session.panel.activity.icon` | keyed / session | client-ui-session-panel（经 `conversation.session.header.utilities` 条目） | ⚠ 顶替 |
+| `conversation.session.panel.activity.item.actions` | keyed / session | client-ui-session-panel（经 `conversation.chat.aside` 条目） | ⚠ 顶替 |
+| `conversation.session.panel.activity.item.content` | keyed / session | client-ui-session-panel（经 `conversation.chat.aside` 条目） | ⚠ 顶替 |
+| `conversation.session.panel.activity.item.details` | keyed / session | client-ui-session-panel（经 `conversation.chat.aside` 条目） | ⚠ 顶替 |
+| `conversation.session.panel.activity.item.status` | keyed / session | client-ui-session-panel（经 `conversation.chat.aside` 条目） | — 追加 |
 | `conversation.session.panel.environment.row` | list / session | client-ui-session-panel（经 `conversation.session.panel.section` 条目） | — 追加 |
 | `conversation.session.panel.section` | list / session | client-ui-session-panel（经 `conversation.chat.aside` 条目） | — 追加 |
 | `conversation.session.panel.section.actions` | keyed / session | client-ui-session-panel（经 `conversation.chat.aside` 条目） | ⚠ 顶替 |
@@ -155,6 +161,12 @@
 | `deliverables.file.actions` | list / session | client-ui-deliverables（经 `conversation.chat.turnTail` 条目） | — 追加 |
 | `deliverables.review.file.actions` | list / session | client-ui-deliverables（经 `sidebar.right.pane.tab` 条目） | — 追加 |
 
+### `devtools`（1）
+
+| 槽位 | 类型 / scope | 声明者 | 风险 |
+|---|---|---|---|
+| `devtools.bottom.tab` | list / root | experimental-inspector（经 `shell.bottom` 条目） | — 追加 |
+
 ### `forge`（6）
 
 | 槽位 | 类型 / scope | 声明者 | 风险 |
@@ -164,7 +176,7 @@
 | `forge.changes.toolbar` | list / session | experimental-client-ui-forge（经 `sidebar.right.pane.tab` 条目） | — 追加 |
 | `forge.diff.comment.actions` | list / session | experimental-client-ui-forge（经 `sidebar.right.pane.tab` 条目） | — 追加 |
 | `forge.diff.line.annotation` | keyed / session | experimental-client-ui-forge（经 `sidebar.right.pane.tab` 条目） | — 追加 |
-| `forge.review.conversation` | single / session | experimental-client-ui-forge（经 `main` 条目） | ⚠ 顶替 |
+| `forge.review.conversation` | single / session | experimental-client-ui-forge（工厂定义） | ⚠ 顶替 |
 
 ### `main`（1）
 
@@ -183,7 +195,7 @@
 | `plugins.detail.badge` | list / root | client-ui-plugin-manager（经 `main` 条目） | — 追加 |
 | `plugins.detail.section` | list / root | client-ui-plugin-manager（经 `main` 条目） | — 追加 |
 | `plugins.item` | list / root | client-ui-plugin-manager（经 `main` 条目） | — 追加 |
-| `plugins.row.config` | keyed / root | client-ui-plugin-manager（经 `main` 条目） | — 追加 |
+| `plugins.row.config` | keyed / root | client-ui-plugin-manager（经 `main` 条目） | ⚠ 顶替 |
 | `plugins.tab` | list / root | client-ui-plugin-manager（经 `main` 条目） | — 追加 |
 
 ### `rightbar`（1）

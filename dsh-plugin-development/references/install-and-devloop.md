@@ -52,7 +52,7 @@ $repo       = "<插件仓库绝对路径>"
 | 半边 | 解析方式 | 结论 |
 |---|---|---|
 | 宿主半 | Node 原生 ESM，裸包名只沿**模块自己所在目录**往上找 | `import` 的包必须进 `dependencies` 且装在**插件自己的 node_modules**；`@deepseek-ai/*` 不会从 app.asar 里解析到 |
-| 客户端半 | DSH 浏览器模块表 `__ModuleLoader__` | **基线表**（react、cordis、zod、ui-slots、ui-primitives、dockkit、client-store…）不需要安装；其余模块写进 `dsh.client.external`。`dsh.client.inject` 只是包依赖边 |
+| 客户端半 | DSH 浏览器模块表 `__ModuleLoader__` | **基线表**（react、cordis、zod、client-store，以及 `ui-slots` / `ui-primitives` / `dockkit` 的 `<pkg>/client`——后三个自 `0.2.3-alpha.2` 起也是安装内的动态插件包）不需要安装；其余模块写进 `dsh.client.external`。`dsh.client.inject` 只是包依赖边 |
 
 - `dsh-app-boot` 的 `bareModuleBaseUrl` 只特判 **cordis 条目名**从哪加载，**不管条目内部的 import**。
 - 链接安装下，仓库里的 `node_modules` 就是宿主解析用的那份；所以 `pnpm install` 要在**插件仓库**里也跑一次。

@@ -97,7 +97,7 @@ export const Config = z.object({
 | 半边 | 解析方式 | 结论 |
 |---|---|---|
 | 宿主半 | Node 原生 ESM：裸包名**只沿模块自己所在目录往上找** | 要 `import` 的包必须写进 `dependencies` 并装进**插件自己的 node_modules**；`@deepseek-ai/*` **不会**从 app.asar 里"顺便"解析到 |
-| 客户端半 | DSH 自己的浏览器模块表（`__ModuleLoader__`） | 基线表里的模块（react、cordis、ui-slots、ui-primitives…）**不需要安装**；其余模块要写进 `dsh.client.external`（`dsh.client.inject` 只是包依赖边） |
+| 客户端半 | DSH 自己的浏览器模块表（`__ModuleLoader__`） | 基线表里的模块（react、cordis、zod、client-store，以及 `ui-slots` / `ui-primitives` / `dockkit` 的 `<pkg>/client`）**不需要安装**；其余模块要写进 `dsh.client.external`（`dsh.client.inject` 只是包依赖边）。后三个自 `0.2.3-alpha.2` 起也是安装内的动态插件包 |
 
 生态惯例：`dependencies` 只放宿主真 `import` 的包；`peerDependencies` 留 `@deepseek-ai/cordis`，其余 DSH 包进 `peerDependencies` + `peerDependenciesMeta.optional`（只为类型/文档）；**宿主版本写 `engines.dsh`——DSH 会真实检查，不满足会禁用插件或拒绝安装（`version-compat.md` §5）**。
 
